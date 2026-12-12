@@ -1,0 +1,12 @@
+2026-12-12 08:01:12 INFO api-gateway HTTP_200 Request processed id=req_101
+2026-12-12 08:02:45 ERROR payment-api HTTP_502 Bad Gateway from upstream processor
+2026-12-12 08:03:10 WARN auth-service LATENCY_HIGH Token validation took 1850ms
+2026-12-12 08:04:01 ERROR db-connector DB_TIMEOUT Connection pool exhausted
+2026-12-12 08:05:19 ERROR payment-api HTTP_502 Bad Gateway from upstream processor
+2026-12-12 08:06:00 INFO health-monitor HTTP_200 Service healthy
+2026-12-12 08:07:33 ERROR auth-service OAUTH_INVALID_TOKEN Expired JWT for client_42
+2026-12-12 08:08:11 ERROR payment-api HTTP_504 Gateway Timeout waiting for settlement
+2026-12-12 08:09:44 WARN api-gateway RATE_LIMIT Client ip=198.51.100.14 throttled
+2026-12-12 08:10:05 ERROR payment-api HTTP_502 Bad Gateway from upstream processor
+2026-12-12 08:11:20 ERROR db-connector DB_TIMEOUT Connection pool exhausted
+2026-12-12 08:12:00 INFO api-gateway HTTP_200 Request processed id=req_109

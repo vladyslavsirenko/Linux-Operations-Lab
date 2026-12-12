@@ -1,0 +1,8 @@
+=== LOG Triage Report (2026-12-12) ===
+Source file: sample_app.log
+Total ERRORS: 7 | Total WARNS: 2
+--- Top Errors (Count | Service | Error Code) ---
+      3 payment-api HTTP_502
+      2 db-connector DB_TIMEOUT
+      1 payment-api HTTP_504
+      1 auth-service OAUTH_INVALID_TOKEN
