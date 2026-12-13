@@ -57,3 +57,87 @@ Takes a log file path as `$1` and runs two guard clauses before touching any dat
 echo $?
 ./1-log-triage.sh sample_app.log
 echo $?
+
+```
+
+**Console output and exit code verification:**
+
+```text
+[ERROR] Usage: ./1-log-triage.sh <path_to_log_file>
+[ERROR] File 'missing.log' not found.
+1
+[OK] Analyzed 'sample_app.log'. Exported report to 'triage_report_2026-12-12.txt'.
+=== LOG Triage Report (2026-12-12) ===
+Source file: sample_app.log
+Total ERRORS: 7 | Total WARNS: 2
+--- Top Errors (Count | Service | Error Code) ---
+      3 payment-api HTTP_502
+      2 db-connector DB_TIMEOUT
+      1 payment-api HTTP_504
+      1 auth-service OAUTH_INVALID_TOKEN
+0
+```
+
+All 7 errors and 2 warnings were parsed accurately, immediately surfacing `payment-api HTTP_502` (3 occurrences) and `db-connector DB_TIMEOUT` (2 occurrences) as the top incident drivers.
+
+---
+
+### ⚠️ What Could Go Wrong
+
+- **Windows line endings (`CRLF`) and missing trailing newline:**
+
+> During setup I created `sample_app.log` in Windows Notepad and copied it into Ubuntu through a shared folder. The file arrived with `CRLF` line endings and no trailing newline, so `wc -l` reported `11` lines instead of `12`.
+
+Stripping `\r` with `sed -i 's/\r$//'` and appending a final newline fixed the file, though logs pulled from mixed Windows/Linux hosts can still break text pipelines if line endings are not normalized first.
+
+- **Rigid column positions in `awk`:**
+
+> The aggregation pipeline pulls `$4` and `$5` assuming every line keeps the same single-space column layout.
+
+If a service adds an extra field (like a request ID before the service name) or switches to JSON logging, `$4` and `$5` will grab the wrong tokens and corrupt the ranking.
+
+- **Broad keyword matching with `grep`:**
+
+> `grep -c "ERROR"` counts any line containing the word `ERROR` anywhere in the text, not strictly in the severity column (`$3`).
+
+An `INFO` line with text like `Recovered from previous ERROR` would inflate the error count. Filtering specifically on `$3 == "ERROR"` with `awk` would prevent false positives.
+
+- **Same-day report overwrite:**
+
+> The report filename uses only the date (`triage_report_YYYY-MM-DD.txt`) and starts with `>`, which overwrites any existing file with the same name.
+
+Running triage twice during the same shift replaces the earlier snapshot. Including hours and minutes (`%Y-%m-%d_%H-%M-%S`) would preserve every report for the incident timeline.
+
+---
+
+## 💡 What I learned:
+
+Switching from PowerShell on Windows Server to Bash on Ubuntu showed **how unforgiving shell syntax is and how cleanly small Unix tools snap together once the formatting is right.**
+
+### Shebang, file permissions, and Bash `if` syntax.
+
+Linux does not run a `.sh` file just because of its extension — it needs the executable bit (`chmod +x`) and an exact shebang (`#!/usr/bin/env bash`) on line 1. A single typo in the path (`/user/` instead of `/usr/`) or writing `#1` instead of `#!` stops the interpreter from loading.
+
+I also learned that Bash `if` conditions require square brackets with mandatory spaces (`if [ -z "$LOG_FILE" ]; then`) rather than parentheses, and that missing `$` before a variable name (`'LOG_FILE'` instead of `'$LOG_FILE'`) prints the literal text instead of its value ([GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html)).  
+
+### Validate inputs and verify exit codes (`$?`).
+
+Checking for missing arguments (`-z`) and missing files (`! -f`) at the top of the script keeps failures predictable. Testing `echo $?` right after each run confirmed `1` on errors and `0` on success — and also showed me that `$?` always reflects the *immediately preceding* command (a mistyped command returns `127` for "command not found").
+
+### Text pipelines (`|`) vs PowerShell object pipelines.
+
+In PowerShell, pipelines pass structured objects between cmdlets. In Linux, each tool processes plain text streams and does one job well:
+- [grep](https://man7.org/linux/man-pages/man1/grep.1.html) filters down to `ERROR` lines.
+- [awk](https://www.gnu.org/software/gawk/manual/gawk.html) extracts only columns `$4` and `$5` (catching an extra stray `}` outside the single quotes taught me how strictly `awk` parses its program block vs filenames).
+- [sort](https://man7.org/linux/man-pages/man1/sort.1.html) groups identical lines next to each other because [uniq](https://man7.org/linux/man-pages/man1/uniq.1.html) (`uniq -c`) only counts adjacent duplicates.
+- `sort -nr` sorts numerically in reverse so the loudest error sits at the top.
+
+### Redirection (`>` vs `>>`) and cross-OS file hygiene.
+
+Using `>` initializes a clean report file while `>>` appends subsequent lines and pipeline output without wiping the header. Testing a file created on Windows also reinforced checking `file <filename>` and converting `CRLF` to `LF` before running Linux utilities against external files.
+
+### Main takeaway.
+Even a 25-line Bash script saves real time during incident triage, **but clean pipelines only work when inputs, syntax, and line endings are validated up front.**
+
+
+**Checking arguments, verifying exit codes, and testing failure paths before trusting the output matters just as much in Bash as it does in PowerShell.** ❗
