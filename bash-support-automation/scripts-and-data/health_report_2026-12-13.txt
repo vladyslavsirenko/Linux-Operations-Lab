@@ -1,0 +1,7 @@
+=== Host & Endpoint Health Check (2026-12-13) ===
+[OK] Disk usage (/): 24% (threshold: 80%)
+[OK] Memory usage: 21% (threshold: 85%)
+--- Checking Endpoints from 'endpoints.txt' ---
+[OK]   HTTP 200 | https://example.com
+[FAIL] HTTP 404 | https://example.com/missing-endpoint
+[FAIL] HTTP 000 | http://127.0.0.1:9999
